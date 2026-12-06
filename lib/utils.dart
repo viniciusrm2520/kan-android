@@ -3,37 +3,7 @@ import 'package:flutter/material.dart';
 import 'models.dart';
 
 // ------------------------------------------------------------------- Texto
-
-/// O editor do Kan grava descrição/comentários em HTML. Converte para texto.
-String htmlToText(String? html) {
-  if (html == null || html.isEmpty) return '';
-  var t = html
-      .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
-      .replaceAll(RegExp(r'</(p|div|h[1-6])>', caseSensitive: false), '\n')
-      .replaceAll(RegExp(r'<li[^>]*>', caseSensitive: false), '• ')
-      .replaceAll(RegExp(r'</li>', caseSensitive: false), '\n')
-      .replaceAll(RegExp(r'<[^>]+>'), '');
-  t = t
-      .replaceAll('&nbsp;', ' ')
-      .replaceAll('&lt;', '<')
-      .replaceAll('&gt;', '>')
-      .replaceAll('&quot;', '"')
-      .replaceAll('&#39;', "'")
-      .replaceAll('&amp;', '&');
-  return t.replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
-}
-
-/// Converte texto simples para o HTML que o editor web do Kan entende.
-String textToHtml(String text) {
-  final esc = text
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;');
-  return esc
-      .split('\n')
-      .map((l) => l.trim().isEmpty ? '<p></p>' : '<p>$l</p>')
-      .join();
-}
+// Descrição e comentários (Markdown/HTML) ficam em markdown.dart.
 
 String two(int n) => n.toString().padLeft(2, '0');
 
@@ -239,7 +209,10 @@ class _PromptDialogState extends State<_PromptDialog> {
           minLines: widget.multiline ? 5 : 1,
           maxLines: widget.multiline ? 12 : 1,
           decoration: InputDecoration(
-            hintText: widget.hint,
+            // Em textos longos (já preenchidos) a dica vai abaixo do campo.
+            hintText: widget.multiline ? null : widget.hint,
+            helperText: widget.multiline ? widget.hint : null,
+            helperMaxLines: 3,
             border: const OutlineInputBorder(),
           ),
           onSubmitted: widget.multiline ? null : (_) => _submit(),

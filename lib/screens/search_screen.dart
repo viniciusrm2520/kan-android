@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../markdown.dart';
 import '../models.dart';
 import '../session.dart';
 import '../utils.dart';
@@ -93,7 +94,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   itemBuilder: (_, i) {
                     final r = _results[i];
                     final isCard = r.type == 'card';
-                    final desc = htmlToText(r.description);
+                    final desc = markdownPreview(r.description);
                     return ListTile(
                       leading: Icon(isCard
                           ? Icons.sticky_note_2_outlined

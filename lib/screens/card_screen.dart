@@ -2,9 +2,14 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../markdown.dart';
 import '../models.dart';
 import '../session.dart';
 import '../utils.dart';
+
+const _markdownHint =
+    'Aceita Markdown: **negrito**, *itálico*, - lista, - [ ] tarefa, '
+    '# título, [link](https://...), `código`';
 
 class CardScreen extends StatefulWidget {
   const CardScreen({super.key, required this.cardId});
@@ -106,12 +111,13 @@ class _CardScreenState extends State<CardScreen> {
   Future<void> _editDescription(CardDetail c) async {
     final t = await promptText(context,
         title: 'Descrição',
-        initial: htmlToText(c.description),
+        initial: toMarkdown(c.description),
+        hint: _markdownHint,
         multiline: true,
         allowEmpty: true);
     if (t == null) return;
-    await _run(() => Session.api.updateCard(_id,
-        description: t.trim().isEmpty ? '' : textToHtml(t.trim())));
+    // Salva em Markdown: o editor do site do Kan também entende.
+    await _run(() => Session.api.updateCard(_id, description: t.trim()));
   }
 
   Future<void> _editDueDate(CardDetail c) async {
@@ -287,7 +293,7 @@ class _CardScreenState extends State<CardScreen> {
     if (text.isEmpty) return;
     setState(() => _sending = true);
     try {
-      await Session.api.addComment(_id, textToHtml(text));
+      await Session.api.addComment(_id, text);
       _comment.clear();
       FocusManager.instance.primaryFocus?.unfocus();
       await _load();
@@ -304,10 +310,11 @@ class _CardScreenState extends State<CardScreen> {
     if (action == 'edit') {
       final t = await promptText(context,
           title: 'Editar comentário',
-          initial: htmlToText(a.comment),
+          initial: toMarkdown(a.comment),
+          hint: _markdownHint,
           multiline: true);
       if (t == null || t.trim().isEmpty) return;
-      await _run(() => Session.api.updateComment(_id, id, textToHtml(t.trim())));
+      await _run(() => Session.api.updateComment(_id, id, t.trim()));
     } else if (action == 'delete') {
       final ok = await confirmDialog(context,
           title: 'Excluir comentário?', confirm: 'Excluir', destructive: true);
@@ -473,7 +480,7 @@ class _CardScreenState extends State<CardScreen> {
   Widget _buildBody(CardDetail c) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final desc = htmlToText(c.description);
+    final desc = toMarkdown(c.description);
     final due = c.dueDate;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -562,7 +569,7 @@ class _CardScreenState extends State<CardScreen> {
             child: desc.isEmpty
                 ? Text('Adicionar uma descrição...',
                     style: TextStyle(color: cs.onSurfaceVariant))
-                : SelectableText(desc),
+                : MarkdownText(desc),
           ),
         ),
         const SizedBox(height: 16),
@@ -747,7 +754,7 @@ class _CardScreenState extends State<CardScreen> {
                             style: TextStyle(
                                 fontStyle: FontStyle.italic,
                                 color: cs.onSurfaceVariant))
-                        : SelectableText(htmlToText(a.comment)),
+                        : MarkdownText(a.comment),
                   ),
                 ],
               ),
